@@ -13,7 +13,7 @@
                  (:file "vectors")
                  (:file "core")
                  (:file "common")
-                 ;; (:file "ltk")
+                 (:file "animations")
                  (:file "raylib-patch")
                  (:file "raylib")
                  )))

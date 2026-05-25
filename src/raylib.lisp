@@ -14,6 +14,7 @@
    #:ecs/utils
    #:ecs/common-components
    #:ecs/vectors
+   #:ecs/animations
    )
   (:import-from #:coalton-library/experimental/do-control-loops
    #:do-foreach
