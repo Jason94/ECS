@@ -216,13 +216,16 @@ components with the same animation type."
 
 (coalton-toplevel
 
-  (declare clamp-1d (Double-Float -> Animation1D))
-  (define (clamp-1d max)
-    "An animation that clamps to MAX."
+  (declare clamp-1d (Double-Float &key (:finishes Boolean) -> Animation1D))
+  (define (clamp-1d max &key (finishes False))
+    "An animation that clamps to `max`. If `:finishes` is `True`, then finishes
+the animation when it exceeds `max`."
     (Animation
      (fn (elapsed-time)
        (min elapsed-time max))
-     ƒ__.False))
+     (if finishes
+         ƒ_v.(> v max)
+         ƒ__.False)))
 
   (declare sqrt-1d Animation1D)
   (define sqrt-1d
@@ -232,19 +235,22 @@ components with the same animation type."
        (sqrt elapsed-time))
      ƒ__.False))
 
-  (declare lerp-1d (Double-Float * Double-Float * Double-Float -> Animation1D))
-  (define (lerp-1d x-start x-end tot-time)
-    "An animation that goes from X-START to X-END in TOT-TIME, then keeps
-going at the same rate."
+  (declare lerp-1d (Double-Float * Double-Float * Double-Float &key (:finishes Boolean) -> Animation1D))
+  (define (lerp-1d x-start x-end tot-time &key (finishes False))
+    "An animation that goes from `x-start` to `x-end` in `tot-time`. If `:finishes` is `True`,
+then finishes after `tot-time`. Otherwise keeps going at the same rate."
     (Animation
      (fn (elapsed-time)
        (let prop = (/ elapsed-time tot-time))
        (+ x-start (* prop (- x-end x-start))))
-     ƒ__.False))
+     (if finishes
+         ƒt_.(> t tot-time)
+         ƒ__.False)))
 
   (declare lerp-clamped-1d (Double-Float * Double-Float * Double-Float -> Animation1D))
   (define (lerp-clamped-1d x-start x-end tot-time)
-    "An animation that goes from X-START to X-END in TOT-TIME, then stops at X-END."
+    "An animation that goes from `x-start` to `x-end` in `tot-time`. If `:finishes` is `True,
+then finishes after `tot-time`. Otherwise stops at X-END."
     (Animation
      (fn (elapsed-time)
        (if (< elapsed-time tot-time)
@@ -254,15 +260,19 @@ going at the same rate."
            x-end))
      ƒ__.False))
 
-  (declare lerp-midpoint-1d (Double-Float * Double-Float * Double-Float * Double-Float -> Animation1D))
-  (define (lerp-midpoint-1d x-start x-end start-val tot-time)
+  (declare lerp-midpoint-1d (Double-Float * Double-Float * Double-Float * Double-Float
+                             &key (:finishes Boolean)
+                             -> Animation1D))
+  (define (lerp-midpoint-1d x-start x-end start-val tot-time &key (finishes False))
     "An animation that goes from START-VAL to X-END at the rate it would take to go
 from X-START to X-END in TOT-TIME. Keeps going past X-End at the same rate."
     (Animation
      (fn (elapsed-time)
        (let prop = (/ elapsed-time tot-time))
        (+ start-val (* prop (- x-end x-start))))
-     ƒ__.False))
+     (if finishes
+         ƒ_v.(> v x-end)
+         ƒ__.False)))
 
   (declare lerp-midpoint-clamped-1d (Double-Float * Double-Float * Double-Float * Double-Float -> Animation1D))
   (define (lerp-midpoint-clamped-1d x-start x-end start-val tot-time)
@@ -281,10 +291,14 @@ from X-START to X-END in TOT-TIME. Stops at X-END."
           (+ start-val (* prop (- x-end x-start))))))
      ƒ__.False))
 
-  (declare linear-back-and-forth-2d (Vector2 * Vector2 * Double-Float -> Animation2D))
-  (define (linear-back-and-forth-2d v-start v-end tot-time)
-    "An animation that goes from V-START to V-END in TOT-TIME, then back
-from V-END to V-START in TOT-TIME, then repeats."
+  (declare linear-back-and-forth-2d (Vector2 * Vector2 * Double-Float
+                                     &key (:finishes Boolean)
+                                     -> Animation2D))
+  (define (linear-back-and-forth-2d v-start v-end tot-time &key (finishes False))
+    "An animation that goes from `v-start` to `v-end` in `tot-time`, then back
+from `v-end` to `v-start` in `tot-time`. If `finishes` is `True`, then finishes after (2 * `tot-time`).
+Otherwise repeats forever."
+    (let finish-time = (* 2 tot-time))
     (Animation
      (fn (elapsed-time)
        (let norm-time = (mod elapsed-time (* 2 tot-time)))
@@ -297,5 +311,7 @@ from V-END to V-START in TOT-TIME, then repeats."
              (let prop = (to-single (/ (- norm-time tot-time) tot-time)))
              (v+ v-end
                  (v* (v- v-start v-end) prop)))))
-     ƒ__.False))
+     (if finishes
+         ƒt_.(> t finish-time)
+         ƒ__.False)))
   )
