@@ -43,6 +43,10 @@
    #:lerp-midpoint-1d
    #:lerp-midpoint-clamped-1d
    #:linear-back-and-forth-2d
+
+   #:animate-x
+   #:animate-y
+   #:animate-xy
    )
   )
 
@@ -56,25 +60,27 @@
 
 (coalton-toplevel
 
-  (define-struct (Animation :t)
-    (calculate (Double-Float -> :t))
-    (finished? (Double-Float * :t -> Boolean)))
+  (define-type-alias TimeElapsed Single-Float)
 
-  (declare calculate (Animation :t * Double-Float -> :t))
+  (define-struct (Animation :t)
+    (calculate (TimeElapsed -> :t))
+    (finished? (TimeElapsed * :t -> Boolean)))
+
+  (declare calculate (Animation :t * TimeElapsed -> :t))
   (define (calculate anim elapsed-time)
     "Calculate `anim` at `elapsed-time`."
     ((.calculate anim) elapsed-time))
 
-  (declare finished? (Animation :t * Double-Float * :t -> Boolean))
+  (declare finished? (Animation :t * TimeElapsed * :t -> Boolean))
   (define (finished? anim elapsed-time value)
     "Returns True if `anim` is finished at `elapsed-time` and `value`."
     ((.finished? anim) elapsed-time value))
 
   (define-type-alias AnimationDiscrete (Animation Integer))
-  (define-type-alias Animation1D (Animation Double-Float))
+  (define-type-alias Animation1D (Animation TimeElapsed))
   (define-type-alias Animation2D (Animation Vector2))
 
-  (declare finished-when (Animation :t * (Double-Float * :t -> Boolean) -> Animation :t))
+  (declare finished-when (Animation :t * (TimeElapsed * :t -> Boolean) -> Animation :t))
   (define (finished-when (Animation calculate _) f-finished)
      "Set that an animation is finished when (Elapsed Time * Value -> Boolean)
 returns True."
@@ -85,7 +91,7 @@ returns True."
     "Set that an animation will never be finished."
     (Animation calculate ƒ__.False))
 
-  (declare compose-animations (Animation :t * Animation Double-Float -> Animation :t))
+  (declare compose-animations (Animation :t * Animation1D -> Animation :t))
   (define (compose-animations g f)
     "Return animation calculating g(f(elapsed-time)). Is finished when either
 animation is finished."
@@ -104,7 +110,7 @@ animation is finished."
     (inline)
     (define combine +))
 
-  (define-instance (Combine Double-Float)
+  (define-instance (Combine Single-Float)
     (inline)
     (define combine +))
 
@@ -127,9 +133,9 @@ a Vector2 position. Is finished when either animation is finished."
     (blend
      "Combine values `a` and `b` by factor `k`, from [0, 1]. If `k` = 0, then returns `a.` If `k` = 1,
 then returns `b`."
-     (:t * :t * Double-Float -> :t)))
+     (:t * :t * Single-Float -> :t)))
 
-  (define-instance (Blend Double-Float)
+  (define-instance (Blend Single-Float)
     (inline)
     (define (blend a b k)
       (+ (* a (1- k))
@@ -138,10 +144,10 @@ then returns `b`."
   (define-instance (Blend Vector2)
     (inline)
     (define (blend a b k)
-      (v+ (v* a (to-single (1- k)))
-          (v* b (to-single k)))))
+      (v+ (v* a (1- k))
+          (v* b k))))
 
-  (declare blend-animations (Blend :t => Animation :t * Animation :t * Double-Float -> Animation :t))
+  (declare blend-animations (Blend :t => Animation :t * Animation :t * TimeElapsed -> Animation :t))
   (define (blend-animations a b k)
     "Weighted combination of `a` and `b` by factor `k`, from [0, 1]. If `k` = 0, then returns `a.`
 If `k` = 1, then returns `b`.
@@ -167,10 +173,10 @@ Finishes when either blended animation is finished."
 components with the same animation type."
     (animation (Animation :t))
     (value :t)
-    (elapsed-time Double-Float))
+    (elapsed-time TimeElapsed))
 
   (define-type-alias (CAnimDiscrete :c) (AnimationComponent Integer :c))
-  (define-type-alias (CAnim1D :c) (AnimationComponent Double-Float :c))
+  (define-type-alias (CAnim1D :c) (AnimationComponent TimeElapsed :c))
   (define-type-alias (CAnim2D :c) (AnimationComponent Vector2 :c))
 
   (declare new-animation (Animation :t -> AnimationComponent :t :c))
@@ -178,10 +184,10 @@ components with the same animation type."
     "Construct a new animation component starting at t = 0."
     (AnimationComponent
      anim
-     (calculate anim 0.0d0)
-     0.0d0))
+     (calculate anim 0.0)
+     0.0))
 
-  (declare update-animation (Double-Float * AnimationComponent :t :c -> AnimationComponent :t :c))
+  (declare update-animation (TimeElapsed * AnimationComponent :t :c -> AnimationComponent :t :c))
   (define (update-animation delta-time anim-comp)
     "Update the internal elapsed time and calculate the new value for an animation component."
     (let new-elapsed-time = (+ (.elapsed-time anim-comp) delta-time))
@@ -216,7 +222,7 @@ components with the same animation type."
 
 (coalton-toplevel
 
-  (declare clamp-1d (Double-Float &key (:finishes Boolean) -> Animation1D))
+  (declare clamp-1d (TimeElapsed &key (:finishes Boolean) -> Animation1D))
   (define (clamp-1d max &key (finishes False))
     "An animation that clamps to `max`. If `:finishes` is `True`, then finishes
 the animation when it exceeds `max`."
@@ -235,7 +241,7 @@ the animation when it exceeds `max`."
        (sqrt elapsed-time))
      ƒ__.False))
 
-  (declare lerp-1d (Double-Float * Double-Float * Double-Float &key (:finishes Boolean) -> Animation1D))
+  (declare lerp-1d (TimeElapsed * TimeElapsed * TimeElapsed &key (:finishes Boolean) -> Animation1D))
   (define (lerp-1d x-start x-end tot-time &key (finishes False))
     "An animation that goes from `x-start` to `x-end` in `tot-time`. If `:finishes` is `True`,
 then finishes after `tot-time`. Otherwise keeps going at the same rate."
@@ -247,7 +253,7 @@ then finishes after `tot-time`. Otherwise keeps going at the same rate."
          ƒt_.(> t tot-time)
          ƒ__.False)))
 
-  (declare lerp-clamped-1d (Double-Float * Double-Float * Double-Float -> Animation1D))
+  (declare lerp-clamped-1d (TimeElapsed * TimeElapsed * TimeElapsed -> Animation1D))
   (define (lerp-clamped-1d x-start x-end tot-time)
     "An animation that goes from `x-start` to `x-end` in `tot-time`. If `:finishes` is `True,
 then finishes after `tot-time`. Otherwise stops at X-END."
@@ -260,7 +266,7 @@ then finishes after `tot-time`. Otherwise stops at X-END."
            x-end))
      ƒ__.False))
 
-  (declare lerp-midpoint-1d (Double-Float * Double-Float * Double-Float * Double-Float
+  (declare lerp-midpoint-1d (TimeElapsed * TimeElapsed * TimeElapsed * TimeElapsed
                              &key (:finishes Boolean)
                              -> Animation1D))
   (define (lerp-midpoint-1d x-start x-end start-val tot-time &key (finishes False))
@@ -274,7 +280,7 @@ from X-START to X-END in TOT-TIME. Keeps going past X-End at the same rate."
          ƒ_v.(> v x-end)
          ƒ__.False)))
 
-  (declare lerp-midpoint-clamped-1d (Double-Float * Double-Float * Double-Float * Double-Float -> Animation1D))
+  (declare lerp-midpoint-clamped-1d (TimeElapsed * TimeElapsed * TimeElapsed * TimeElapsed -> Animation1D))
   (define (lerp-midpoint-clamped-1d x-start x-end start-val tot-time)
     "An animation that goes from START-VAL to X-END at the rate it would take to go
 from X-START to X-END in TOT-TIME. Stops at X-END."
@@ -291,7 +297,7 @@ from X-START to X-END in TOT-TIME. Stops at X-END."
           (+ start-val (* prop (- x-end x-start))))))
      ƒ__.False))
 
-  (declare linear-back-and-forth-2d (Vector2 * Vector2 * Double-Float
+  (declare linear-back-and-forth-2d (Vector2 * Vector2 * TimeElapsed
                                      &key (:finishes Boolean)
                                      -> Animation2D))
   (define (linear-back-and-forth-2d v-start v-end tot-time &key (finishes False))
@@ -304,14 +310,47 @@ Otherwise repeats forever."
        (let norm-time = (mod elapsed-time (* 2 tot-time)))
        (if (< norm-time tot-time)
            (progn
-             (let prop = (to-single (/ norm-time tot-time)))
+             (let prop = (/ norm-time tot-time))
              (v+ v-start
                  (v* (v- v-end v-start) prop)))
            (progn
-             (let prop = (to-single (/ (- norm-time tot-time) tot-time)))
+             (let prop = (/ (- norm-time tot-time) tot-time))
              (v+ v-end
                  (v* (v- v-start v-end) prop)))))
      (if finishes
          ƒt_.(> t finish-time)
          ƒ__.False)))
+
+  (declare animate-x (Animation1D * Single-Float -> Animation2D))
+  (define (animate-x anim-x y)
+    "Convert `anim-x` to a 2D animation using constant y-value `y`. Finishes when `anim-x`
+finishes."
+    (Animation
+     (fn (t)
+       (vec2 (calculate anim-x t)
+             y))
+     (fn (t v)
+       (finished? anim-x t (vx v)))))
+
+  (declare animate-y (Animation1D * Single-Float -> Animation2D))
+  (define (animate-y anim-y x)
+    "Convert `anim-y` to a 2D animation using constant x-value `x`. Finishes when `anim-y`
+finishes."
+    (Animation
+     (fn (t)
+       (vec2 x
+             (calculate anim-y t)))
+     (fn (t v)
+       (finished? anim-y t (vy v)))))
+
+  (declare animate-xy (Animation1D * Animation1D -> Animation2D))
+  (define (animate-xy anim-x anim-y)
+    "Convert two 1D animations to a 2D animation. Finishes when either animation finishes."
+    (Animation
+     (fn (t)
+       (vec2 (calculate anim-x t)
+             (calculate anim-y t)))
+     (fn (t v)
+       (or (finished? anim-x t (vx v))
+           (finished? anim-y t (vy v))))))
   )
