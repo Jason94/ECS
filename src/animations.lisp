@@ -23,6 +23,9 @@
    #:Combine
    #:combine
    #:combine-animations
+   #:Blend
+   #:blend
+   #:blend-animations
 
    #:AnimationComponent
    #:CAnimDiscrete
@@ -119,6 +122,38 @@ a Vector2 position. Is finished when either animation is finished."
                 (calculate g elapsed-time)))
      ƒt_.(or (finished? f t (calculate f t))
              (finished? g t (calculate g t)))))
+
+  (define-class (Blend :t)
+    (blend
+     "Combine values `a` and `b` by factor `k`, from [0, 1]. If `k` = 0, then returns `a.` If `k` = 1,
+then returns `b`."
+     (:t * :t * Double-Float -> :t)))
+
+  (define-instance (Blend Double-Float)
+    (inline)
+    (define (blend a b k)
+      (+ (* a (1- k))
+         (* b k))))
+
+  (define-instance (Blend Vector2)
+    (inline)
+    (define (blend a b k)
+      (v+ (v* a (f64->32 (1- k)))
+          (v* b (f64->32 k)))))
+
+  (declare blend-animations (Blend :t => Animation :t * Animation :t * Double-Float -> Animation :t))
+  (define (blend-animations a b k)
+    "Weighted combination of `a` and `b` by factor `k`, from [0, 1]. If `k` = 0, then returns `a.`
+If `k` = 1, then returns `b`.
+
+Finishes when either blended animation is finished."
+    (Animation
+     (fn (t)
+       (blend (calculate a t)
+              (calculate b t)
+              k))
+     ƒt_.(or (finished? a t (calculate a t))
+             (finished? b t (calculate b t)))))
   )
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
