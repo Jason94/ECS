@@ -31,7 +31,6 @@
    #:CAnimDiscrete
    #:CAnim1D
    #:CAnim2D
-   #:animation-component-prox
    #:new-animation
    #:update-animation
    #:clear-animations_
@@ -94,8 +93,9 @@ animation is finished."
      (fn (elapsed-time)
        (calculate g (calculate f elapsed-time)))
      (fn (elapsed-time outer-val)
-       (or (finished? g elapsed-time outer-val)
-           (finished? f elapsed-time (calculate f elapsed-time))))))
+       (let inner-time = (calculate f elapsed-time))
+       (or (finished? g inner-time outer-val)
+           (finished? f elapsed-time inner-time)))))
 
   (define-class (Combine :t)
     (combine (:t * :t -> :t)))
@@ -138,8 +138,8 @@ then returns `b`."
   (define-instance (Blend Vector2)
     (inline)
     (define (blend a b k)
-      (v+ (v* a (f64->32 (1- k)))
-          (v* b (f64->32 k)))))
+      (v+ (v* a (to-single (1- k)))
+          (v* b (to-single k)))))
 
   (declare blend-animations (Blend :t => Animation :t * Animation :t * Double-Float -> Animation :t))
   (define (blend-animations a b k)

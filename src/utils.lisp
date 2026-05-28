@@ -51,7 +51,6 @@
    #:as-proxy-of-right
 
    #:foreach
-   #:f64->32
    ))
 
 (in-package :ecs/utils)
@@ -265,9 +264,3 @@
           ((None)
            (break)
            Unit))))))
-
-(coalton-toplevel
-  (declare f64->32 (F64 -> F32))
-  (define (f64->32 x)
-    (lisp (-> F32) (x)
-      (cl:coerce x 'cl:single-float))))
