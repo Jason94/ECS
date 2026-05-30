@@ -13,9 +13,9 @@
                  (:file "vectors")
                  (:file "core")
                  (:file "common")
-                 (:file "animations")
                  (:file "raylib-patch")
                  (:file "raylib")
+                 (:file "animations")
                  )))
   )
 

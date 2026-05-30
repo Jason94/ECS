@@ -6,9 +6,12 @@
    #:ecs
    #:ecs/utils
    #:ecs/vectors
+   #:ecs/raylib
    )
   (:local-nicknames
    (:t #:coalton-library/types))
+  (:import-from #:io/monad-io
+   :MonadIo)
   (:export
    #:Animation
    #:AnimationDiscrete
@@ -34,6 +37,8 @@
    #:CAnim2D
    #:start-animation
    #:update-animation
+   #:update-animations_
+   #:update-animations
    #:clear-animations_
    #:clear-animations
 
@@ -215,8 +220,24 @@ components with the same animation type."
   )
 
 (coalton-toplevel
+  (declare update-animations_ ((MonadIo :m)
+                               (HasGetSetMembers :w :m :s (AnimationComponent :t :c))
+                               => t:Proxy (AnimationComponent :t :c) -> SystemT :w :m Unit))
+  (define (update-animations_ anim-cmp-prox)
+    (do
+     (delta-time <- get-frame-time)
+     (cmap (fn (anim-cmp)
+             (update-animation delta-time
+                               (t:as-proxy-of anim-cmp
+                                              anim-cmp-prox))))))
+  )
 
-  ;; (declare clear-animations_ (HasGetSetMembers :w :m :s (AnimationComponent :t :c)
+(cl:defmacro update-animations (type)
+  `(update-animations_ (the (t:Proxy ,type) t:Proxy)))
+
+(coalton-toplevel
+  ;; (declare clear-animations_ ((MonadIo :m)
+  ;;                             (HasGetSetMembers :w :m :s (AnimationComponent :t :c))
   ;;                             => t:Proxy (AnimationComponent :t :c) -> SystemT :w :m Unit))
   (define (clear-animations_ anim-cmp-prox)
     "Clear all animations in the given component that are finished."
