@@ -36,6 +36,7 @@
    #:CAnim1D
    #:CAnim2D
    #:start-animation
+   #:start-animation-type
    #:update-animation
    #:update-animations_
    #:update-animations
@@ -206,8 +207,15 @@ components with the same animation type."
     (AnimationComponent
      anim
      (calculate anim 0.0)
-     0.0))
+     0.0)))
 
+(defmacro start-animation-type (type-sym animation)
+  "Construct a new animation component starting at t = 0."
+  `(the
+    ,type-sym
+    (start-animation ,animation)))
+
+(coalton-toplevel
   (declare update-animation (Single-Float * AnimationComponent :t :c -> AnimationComponent :t :c))
   (define (update-animation delta-time anim-comp)
     "Update the internal elapsed time and calculate the new value for an animation component."
