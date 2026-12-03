@@ -1273,7 +1273,7 @@ from P21 to P22."
   (define-type-alias TextureMapStore (Global TextureMap))
   (define-instance (Component TextureMapStore TextureMap))
 
-  (define-type LoadTextureErr
+  (define-exception LoadTextureErr
     (TextureAlreadyFound String))
 
   (define-instance (Into LoadTextureErr String)
@@ -1281,11 +1281,6 @@ from P21 to P22."
       (match err
         ((TextureAlreadyFound key)
          (build-str "Already loaded texture keyed " key)))))
-
-  (define-instance (Signalable LoadTextureErr)
-    (define (error err)
-      (error
-       (as String err))))
 
   (declare load-and-store-texture ((MonadIo :m)
                                    (Into :s String)
@@ -1311,7 +1306,7 @@ from P21 to P22."
   (define (load-and-store-texture# filename key)
     "Load texture at FILENAME and store it under KEY. If a texture already exists,
 raise an error."
-    (map r:ok-or-error (load-and-store-texture filename key)))
+    (map r:ok-or-throw (load-and-store-texture filename key)))
 
   (declare get-texture ((MonadIo :m)
                         (Into :k String)
@@ -1560,7 +1555,7 @@ be rotated by the Angle component, if the entity has one."
   (define-type-alias SoundMapStore (Global SoundMap))
   (define-instance (Component SoundMapStore SoundMap))
 
-  (define-type LoadSoundErr
+  (define-exception LoadSoundErr
     (SoundAlreadyFound String))
 
   (define-instance (into LoadSoundErr String)
@@ -1568,11 +1563,6 @@ be rotated by the Angle component, if the entity has one."
       (match err
         ((SoundAlreadyFound key)
          (build-str "Already loaded sound keyed " key)))))
-
-  (define-instance (Signalable LoadSoundErr)
-    (define (error err)
-      (error
-       (as String err))))
 
   (declare load-and-store-sound ((MonadIo :m)
                                  (Into :s String)
@@ -1598,7 +1588,7 @@ be rotated by the Angle component, if the entity has one."
   (define (load-and-store-sound# filename key)
     "Load sound at FILENAME and store it under KEY. Raises an error if sound has
 already been loaded under KEY."
-    (map r:ok-or-error (load-and-store-sound filename key)))
+    (map r:ok-or-throw (load-and-store-sound filename key)))
 
   (declare get-sound ((MonadIo :m)
                       (Into :k String)
@@ -1655,7 +1645,7 @@ already been loaded under KEY."
   (define-type-alias MusicMapStore (Global MusicMap))
   (define-instance (Component MusicMapStore MusicMap))
 
-  (define-type LoadMusicErr
+  (define-exception LoadMusicErr
     (MusicAlreadyFound String))
 
   (define-instance (into LoadMusicErr String)
@@ -1663,11 +1653,6 @@ already been loaded under KEY."
       (match err
         ((MusicAlreadyFound key)
          (build-str "Already loaded music keyed " key)))))
-
-  (define-instance (Signalable LoadMusicErr)
-    (define (error err)
-      (error
-       (as String err))))
 
   (declare load-and-store-music ((MonadIo :m)
                                  (Into :s String)
@@ -1693,7 +1678,7 @@ already been loaded under KEY."
   (define (load-and-store-music# filename key)
     "Load music at FILENAME and store it under KEY. Raises an error if music has
 already been loaded under KEY."
-    (map r:ok-or-error (load-and-store-music filename key)))
+    (map r:ok-or-throw (load-and-store-music filename key)))
 
   (declare get-music ((MonadIo :m)
                       (Into :k String)
